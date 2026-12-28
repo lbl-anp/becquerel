@@ -547,9 +547,11 @@ class LmfitBackend(FittingBackend):
 
     def fit(self, model, params, x, y, y_unc, dx, guess, limits):
         y_fit = y
-        if dx is not None:
-            y_fit = y / dx
         weights = y_unc**-1.0
+        if dx is not None:
+            # the uncertainty of y / dx is y_unc / dx
+            y_fit = y / dx
+            weights = dx / y_unc
         self.result = model.fit(
             y_fit,
             params,

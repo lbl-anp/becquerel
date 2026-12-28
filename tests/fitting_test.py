@@ -564,3 +564,26 @@ def test_gauss_dbl_exp(method):
         rtol=0.05,
         fitter=fitter,
     )
+
+
+def test_lmfit_weights_bin_width():
+    """Test the chi-square of lmfit with non-uniform bins."""
+
+    def line(x, m, b):
+        return m * x + b
+
+    edges = np.linspace(1.0, 20.0, 100) ** 2
+    x = (edges[1:] + edges[:-1]) / 2
+    dx = np.diff(edges)
+    y_true = line(x, 0.2, 50.0) * dx
+    y_unc = np.sqrt(y_true)
+    rng = np.random.default_rng(0)
+
+    redchi = []
+    for _ in range(20):
+        fitter = bq.Fitter(
+            ["line"], x=x, y=rng.normal(y_true, y_unc), y_unc=y_unc, dx=dx
+        )
+        fitter.fit(backend="lmfit")
+        redchi.append(fitter.result.redchi)
+    assert np.isclose(np.mean(redchi), 1.0, atol=0.15)
